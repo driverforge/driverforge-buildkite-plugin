@@ -92,7 +92,13 @@ driverforge_install() {
     tar -xzf "${tmp}/${archive}" -C "$tmp"
     [ -f "${tmp}/driverforge" ] || driverforge__die "archive did not contain a 'driverforge' binary"
     mkdir -p "$dest"
-    install -m 0755 "${tmp}/driverforge" "$bin"
+    # Another job on this host may install the same version at the same time,
+    # so stage the binary beside its final path and rename it into place: the
+    # rename is atomic, and neither job ever sees the other's partial file.
+    local staged
+    staged="$(mktemp "${dest}/.driverforge.XXXXXX")"
+    install -m 0755 "${tmp}/driverforge" "$staged"
+    mv -f "$staged" "$bin"
     rm -rf "$tmp"
   else
     driverforge__log "Reusing cached driverforge ${version} (${os}/${arch})"
